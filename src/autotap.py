@@ -194,7 +194,7 @@ class AutoTapApp:
     def _build_styles(self):
         style = ttk.Style()
         style.theme_use("clam")
-        style.configure("Dark.TScrollbar", background=CARD_ALT, troughcolor=CARD, bordercolor=CARD, arrowcolor=MUTED)
+        style.configure("Dark.Vertical.TScrollbar", background=CARD_ALT, troughcolor=CARD, bordercolor=CARD, arrowcolor=MUTED)
 
     def _make_btn(self, parent, text, cmd, bg=CARD_ALT, fg=TEXT, hover=None, pad=(12, 6), font=("Segoe UI", 9, "bold")):
         btn = tk.Button(
@@ -259,7 +259,7 @@ class AutoTapApp:
         list_wrap.pack(fill=tk.BOTH, expand=True, padx=10)
 
         self.canvas = tk.Canvas(list_wrap, bg=CARD, highlightthickness=0)
-        self.scrollbar = ttk.Scrollbar(list_wrap, orient="vertical", command=self.canvas.yview, style="Dark.TScrollbar")
+        self.scrollbar = ttk.Scrollbar(list_wrap, orient="vertical", command=self.canvas.yview, style="Dark.Vertical.TScrollbar")
         self.items_frame = tk.Frame(self.canvas, bg=CARD)
         self.items_frame.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
         self.canvas_win = self.canvas.create_window((0, 0), window=self.items_frame, anchor="nw")

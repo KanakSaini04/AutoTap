@@ -47,8 +47,8 @@
       "enabled": true,
       "confidence": null
     },
-    "a.png": {
-      "label": "A",
+    "button.png": {
+      "label": "button",
       "enabled": true,
       "confidence": null
     }

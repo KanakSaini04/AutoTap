@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3B82F6"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F97316"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="920" height="390" rx="14" fill="#FAF8F5" stroke="#E5E2DC" stroke-width="1.5"/>
+
+  <!-- Brand Header -->
+  <circle cx="42" cy="36" r="11" fill="#0F172A" stroke="#3B82F6" stroke-width="3"/>
+  <circle cx="42" cy="36" r="4" fill="#22C55E"/>
+  <text x="62" y="42" font-size="20" font-weight="700" fill="#111827">AutoTap</text>
+  <text x="62" y="60" font-size="11" fill="#6B7280">Hybrid PNG-first &amp; persistent offline AI OCR engine</text>
+
+  <!-- Left Column: Inputs -->
+  <rect x="28" y="88" width="190" height="195" rx="10" fill="#FFFFFF" stroke="#DDD8CF" stroke-width="1.2"/>
+  <text x="44" y="114" font-size="13" font-weight="700" fill="#111827">Inputs</text>
+  <text x="44" y="130" font-size="10" fill="#6B7280">Windows desktop &amp; config</text>
+
+  <rect x="42" y="144" width="162" height="36" rx="6" fill="#F3F4F6"/>
+  <text x="54" y="166" font-size="11" font-weight="600" fill="#1F2937">Screen Capture</text>
+  <text x="54" y="177" font-size="9" fill="#6B7280">Primary or multi-monitor</text>
+
+  <rect x="42" y="188" width="162" height="36" rx="6" fill="#F3F4F6"/>
+  <text x="54" y="210" font-size="11" font-weight="600" fill="#1F2937">templates/*.png</text>
+  <text x="54" y="221" font-size="9" fill="#6B7280">Priority order + confidence</text>
+
+  <rect x="42" y="232" width="162" height="36" rx="6" fill="#F3F4F6"/>
+  <text x="54" y="254" font-size="11" font-weight="600" fill="#1F2937">config.json</text>
+  <text x="54" y="265" font-size="9" fill="#6B7280">OCR keywords, hotkeys, timings</text>
+
+  <!-- Bottom Left: Controls -->
+  <rect x="28" y="298" width="190" height="62" rx="10" fill="#FFFFFF" stroke="#DDD8CF" stroke-width="1.2"/>
+  <text x="44" y="320" font-size="12" font-weight="700" fill="#111827">Controls</text>
+  <text x="44" y="338" font-size="10" fill="#6B7280">F8 Pause / Resume • ESC Stop</text>
+  <text x="44" y="351" font-size="10" fill="#6B7280">Top-left corner = Fail-Safe</text>
+
+  <!-- Center Column: Engine Pipeline -->
+  <rect x="256" y="76" width="320" height="284" rx="12" fill="#F3F1EC" stroke="#DDD8CF" stroke-width="1.2"/>
+  <text x="276" y="99" font-size="13" font-weight="700" fill="#111827">Hybrid Engine</text>
+
+  <!-- Step 1 -->
+  <rect x="276" y="112" width="280" height="54" rx="8" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="292" y="135" font-size="12" font-weight="700" fill="#111827">1. Capture Single Frame</text>
+  <text x="292" y="152" font-size="10" fill="#6B7280">One screenshot per scan tick • DPI aware</text>
+
+  <!-- Step 2 -->
+  <rect x="276" y="182" width="280" height="54" rx="8" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="292" y="205" font-size="12" font-weight="700" fill="#111827">2. Priority 1: OpenCV PNG Match</text>
+  <text x="292" y="222" font-size="10" fill="#6B7280">Fast template check (~34 ms) • skips OCR on hit</text>
+
+  <!-- Step 3 -->
+  <rect x="276" y="252" width="280" height="54" rx="8" fill="#FFFFFF" stroke="#F97316" stroke-width="1.5"/>
+  <text x="292" y="275" font-size="12" font-weight="700" fill="#111827">3. Priority 2: Offline AI OCR</text>
+  <text x="292" y="292" font-size="10" fill="#6B7280">Persistent Windows worker (~16 ms warm scan)</text>
+
+  <!-- Step 4 -->
+  <rect x="276" y="320" width="280" height="28" rx="6" fill="#1F2937"/>
+  <text x="416" y="338" text-anchor="middle" font-size="10.5" font-weight="600" fill="#FFFFFF">Self-Window Guard (never clicks AutoTap UI)</text>
+
+  <!-- Right Top: Safety & Rules Dark Card -->
+  <rect x="614" y="54" width="278" height="122" rx="10" fill="#181C24"/>
+  <text x="634" y="82" font-size="14" font-weight="700" fill="#FFFFFF">Safety &amp; Tuning</text>
+  <text x="634" y="99" font-size="10" fill="#9CA3AF">Per-target rules &amp; safeguards</text>
+  <line x1="634" y1="110" x2="872" y2="110" stroke="#2D3340" stroke-width="1"/>
+  <circle cx="640" cy="126" r="3" fill="#22C55E"/>
+  <text x="650" y="130" font-size="10.5" fill="#E5E7EB">Priority order (▲ / ▼) &amp; custom conf</text>
+  <circle cx="640" cy="146" r="3" fill="#38BDF8"/>
+  <text x="650" y="150" font-size="10.5" fill="#E5E7EB">Non-clicking Test Match button</text>
+  <circle cx="640" cy="166" r="3" fill="#F97316"/>
+  <text x="650" y="170" font-size="10.5" fill="#E5E7EB">Cooldown &amp; cursor restore</text>
+
+  <!-- Right Bottom: Output Actions -->
+  <rect x="614" y="196" width="278" height="164" rx="10" fill="#FFFFFF" stroke="#DDD8CF" stroke-width="1.2"/>
+  <text x="634" y="222" font-size="13" font-weight="700" fill="#111827">Actions &amp; Feedback</text>
+  <text x="634" y="238" font-size="10" fill="#6B7280">Zero terminal windows</text>
+
+  <rect x="632" y="250" width="242" height="28" rx="6" fill="#ECFDF5"/>
+  <text x="644" y="268" font-size="10.5" font-weight="600" fill="#065F46">Click at exact button center</text>
+
+  <rect x="632" y="285" width="242" height="28" rx="6" fill="#EFF6FF"/>
+  <text x="644" y="303" font-size="10.5" font-weight="600" fill="#1E40AF">Translucent click ripple overlay</text>
+
+  <rect x="632" y="320" width="242" height="28" rx="6" fill="#F3F4F6"/>
+  <text x="644" y="338" font-size="10.5" font-weight="600" fill="#1F2937">Live [PNG] / [OCR] log &amp; system tray</text>
+
+  <!-- Arrows -->
+  <line x1="218" y1="162" x2="274" y2="140" stroke="#3B82F6" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <line x1="218" y1="208" x2="274" y2="208" stroke="#16A34A" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <line x1="218" y1="250" x2="274" y2="276" stroke="#F97316" stroke-width="2" marker-end="url(#arrowOrange)"/>
+
+  <line x1="416" y1="166" x2="416" y2="180" stroke="#3B82F6" stroke-width="1.8" marker-end="url(#arrowBlue)"/>
+  <line x1="416" y1="236" x2="416" y2="250" stroke="#F97316" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrowOrange)"/>
+  <text x="424" y="246" font-size="8.5" fill="#EA580C">if no PNG match</text>
+  <line x1="416" y1="306" x2="416" y2="318" stroke="#374151" stroke-width="1.8"/>
+
+  <line x1="556" y1="209" x2="612" y2="264" stroke="#16A34A" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <line x1="556" y1="279" x2="612" y2="299" stroke="#F97316" stroke-width="2" marker-end="url(#arrowOrange)"/>
+  <line x1="614" y1="125" x2="558" y2="200" stroke="#F97316" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowOrange)"/>
+
+  <!-- Legend -->
+  <line x1="258" y1="375" x2="280" y2="375" stroke="#16A34A" stroke-width="2.2"/>
+  <text x="286" y="378" font-size="9.5" fill="#4B5563">PNG Priority 1</text>
+  <line x1="375" y1="375" x2="397" y2="375" stroke="#F97316" stroke-width="2.2" stroke-dasharray="4,2"/>
+  <text x="403" y="378" font-size="9.5" fill="#4B5563">AI OCR Fallback (if no PNG hit)</text>
+  <line x1="560" y1="375" x2="582" y2="375" stroke="#3B82F6" stroke-width="2.2"/>
+  <text x="588" y="378" font-size="9.5" fill="#4B5563">Screen Input / Flow</text>
+</svg>
