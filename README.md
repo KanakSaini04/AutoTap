@@ -24,21 +24,24 @@ On every scan tick:
 
 ```
 C:\AutoTap\
-├── AutoTap.exe         # Standalone app (no Python, no terminal window)
-├── run.bat             # Launches AutoTap.exe directly
-├── config.json         # Saved settings, OCR keywords, and per-target toggles
-├── templates/          # Saved button PNG images (6 targets)
-├── ocr_helper.ps1      # Offline Windows Media OCR helper (also bundled inside EXE)
-├── autotap.py          # Source: dark-theme Tkinter GUI & hotkey controller
-├── engine.py           # Source: hybrid OpenCV PNG + Windows OCR engine
-├── requirements.txt    # Source build dependencies
-└── README.md           # Documentation
+├── AutoTap.exe          # Standalone app (no Python, no terminal window)
+├── run.bat              # Launches AutoTap.exe directly
+├── config.json          # Saved settings, OCR keywords, and per-target toggles
+├── templates/           # Saved button PNG images (6 targets)
+├── src/                 # Source code (only needed to edit or rebuild)
+│   ├── autotap.py       # Dark-theme Tkinter GUI & hotkey controller
+│   ├── engine.py        # Hybrid OpenCV PNG + Windows OCR engine
+│   ├── ocr_helper.ps1   # Offline Windows Media OCR helper (bundled inside EXE)
+│   └── requirements.txt # Source build dependencies
+├── README.md            # Documentation
+├── LICENSE              # MIT License
+└── .gitignore           # Git ignore rules
 ```
 
 ## Requirements
 
 - **To run `AutoTap.exe`**: Windows 10/11 (English `en-US` OCR built-in). **No Python required.**
-- **To rebuild from source**: Python 3.12 + `pip install -r requirements.txt` + `pyinstaller`.
+- **To rebuild from source**: Python 3.12 + `pip install -r src/requirements.txt` + `pyinstaller`.
 
 ## Controls & Settings
 
@@ -75,10 +78,10 @@ C:\AutoTap\
 
 ## Rebuild `AutoTap.exe` (Optional)
 
-If you edit `autotap.py`, `engine.py`, or `ocr_helper.ps1`:
+If you edit files inside `src/`:
 
 ```powershell
-& "C:\Users\kanak\AppData\Local\Programs\Python\Python312\python.exe" -m PyInstaller --noconfirm --clean --onefile --windowed --name AutoTap --add-data "ocr_helper.ps1;." --hidden-import=keyboard --hidden-import=PIL._tkinter_finder autotap.py
+& "C:\Users\kanak\AppData\Local\Programs\Python\Python312\python.exe" -m PyInstaller --noconfirm --clean --onefile --windowed --name AutoTap --paths src --add-data "src/ocr_helper.ps1;." --hidden-import=keyboard --hidden-import=PIL._tkinter_finder src/autotap.py
 ```
 
 Move `dist\AutoTap.exe` to `C:\AutoTap\AutoTap.exe` and delete `build/`, `dist/`, and `AutoTap.spec`. Note: `config.json` and `templates/` always save beside `AutoTap.exe`.
@@ -96,4 +99,8 @@ Move `dist\AutoTap.exe` to `C:\AutoTap\AutoTap.exe` and delete `build/`, `dist/`
 - **Button not clicked**: Lower **Confidence** (e.g., `0.80`), enable **Grayscale**, or re-capture the button with **`+ Capture`**.
 - **Wrong clicks**: Raise **Confidence** (`0.92+`) or disable the matching target checkbox.
 - **OCR clicks unwanted text**: Remove broad words from **AI OCR keywords** or use more specific phrases (e.g., `Keep All`, `Allow once`).
-- **GUI doesn't launch**: Run `C:\Users\kanak\AppData\Local\Programs\Python\Python312\python.exe autotap.py` in a terminal to see errors.
+- **GUI doesn't launch**: Run `C:\Users\kanak\AppData\Local\Programs\Python\Python312\python.exe src\autotap.py` in a terminal to see errors.
+
+## License
+
+MIT License — see [`LICENSE`](LICENSE).
