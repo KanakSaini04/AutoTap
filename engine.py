@@ -22,10 +22,22 @@ except Exception:
 
 pyautogui.FAILSAFE = True
 
-BASE_DIR = Path(__file__).resolve().parent
+import sys
+
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+    BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", BASE_DIR))
+else:
+    BASE_DIR = Path(__file__).resolve().parent
+    BUNDLE_DIR = BASE_DIR
+
 TEMPLATES_DIR = BASE_DIR / "templates"
 CONFIG_PATH = BASE_DIR / "config.json"
-OCR_HELPER_PATH = BASE_DIR / "ocr_helper.ps1"
+OCR_HELPER_PATH = (
+    BASE_DIR / "ocr_helper.ps1"
+    if (BASE_DIR / "ocr_helper.ps1").exists()
+    else BUNDLE_DIR / "ocr_helper.ps1"
+)
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
