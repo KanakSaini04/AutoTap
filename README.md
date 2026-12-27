@@ -26,8 +26,10 @@ C:\AutoTap\
 ├── run.bat              # Launches AutoTap.exe directly
 ├── config.json          # Settings, OCR keywords, hotkeys & target order/overrides
 ├── templates/           # Saved button PNG images (6 targets)
+├── assets/
+│   └── autotap.ico      # Custom app & system tray icon
 ├── src/                 # Source code (only needed to edit or rebuild)
-│   ├── autotap.py       # Dark-theme Tkinter GUI, click ripple & hotkey editor
+│   ├── autotap.py       # Dark-theme Tkinter GUI, click ripple, tray & hotkey editor
 │   ├── engine.py        # Hybrid OpenCV PNG + persistent OCR worker engine
 │   ├── ocr_helper.ps1   # Windows Media OCR helper (one-shot & -Server mode)
 │   └── requirements.txt # Source build dependencies
@@ -44,11 +46,12 @@ C:\AutoTap\
 - **Click Ripple Overlay**: Brief translucent circle shows exactly where AutoTap clicked.
 - **Multi-Monitor Support**: Toggle **Multi-monitor** to scan all connected screens (with virtual desktop offset support).
 - **Custom Hotkeys**: Edit **Pause key** and **Stop key** right in the Settings panel and click **Apply**.
+- **System Tray & Custom Icon**: Click **Tray** to minimize to the Windows tray (menu: Show AutoTap, Pause / Resume, Stop, Exit).
 
 ## Rebuild `AutoTap.exe` (Optional)
 
 ```powershell
-& "C:\Users\kanak\AppData\Local\Programs\Python\Python312\python.exe" -m PyInstaller --noconfirm --clean --onefile --windowed --name AutoTap --paths src --add-data "src/ocr_helper.ps1;." --hidden-import=keyboard --hidden-import=PIL._tkinter_finder src/autotap.py
+& "C:\Users\kanak\AppData\Local\Programs\Python\Python312\python.exe" -m PyInstaller --noconfirm --clean --onefile --windowed --name AutoTap --icon assets/autotap.ico --paths src --add-data "src/ocr_helper.ps1;." --add-data "assets/autotap.ico;assets" --hidden-import=keyboard --hidden-import=pystray --hidden-import=PIL._tkinter_finder src/autotap.py
 ```
 
 Move `dist\AutoTap.exe` to `C:\AutoTap\AutoTap.exe` and delete `build/`, `dist/`, and `AutoTap.spec`.

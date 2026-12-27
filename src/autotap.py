@@ -1,5 +1,6 @@
 import os
 import queue
+import threading
 import time
 import tkinter as tk
 from datetime import datetime
@@ -9,7 +10,22 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 import keyboard
 from PIL import Image, ImageGrab, ImageTk
 
-from engine import AutoTapEngine, TEMPLATES_DIR, pretty_label
+try:
+    import pystray
+except ImportError:
+    pystray = None
+
+from engine import AutoTapEngine, BASE_DIR, BUNDLE_DIR, TEMPLATES_DIR, pretty_label
+
+
+def _resolve_icon_path() -> Path:
+    for candidate in (BASE_DIR / "assets" / "autotap.ico", BUNDLE_DIR / "assets" / "autotap.ico"):
+        if candidate.exists():
+            return candidate
+    return BASE_DIR / "assets" / "autotap.ico"
+
+
+ICON_PATH = _resolve_icon_path()
 
 # Palette (modern dark studio theme)
 BG = "#0F1117"
@@ -139,11 +155,17 @@ class AutoTapApp:
         self.root.geometry("980x680")
         self.root.minsize(860, 580)
         self.root.configure(bg=BG)
+        if ICON_PATH.exists():
+            try:
+                self.root.iconbitmap(str(ICON_PATH))
+            except Exception:
+                pass
 
         self.events: "queue.Queue[tuple]" = queue.Queue()
         self._thumbs = {}
         self._item_count_labels = {}
         self._self_rect = None
+        self._tray_icon = None
 
         self.engine = AutoTapEngine(
             on_event=self._enqueue_event,
@@ -156,6 +178,7 @@ class AutoTapApp:
         self._render_templates()
         self._update_status_ui(self.engine.get_status())
         self._bind_hotkeys()
+        self._start_tray()
 
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
         self.root.after(80, self._process_events)
@@ -210,9 +233,10 @@ class AutoTapApp:
 
         right_hdr = tk.Frame(header, bg=CARD)
         right_hdr.pack(side=tk.RIGHT, padx=14)
-        self._make_btn(right_hdr, "▶ Start", self.engine.start, bg=GREEN, fg="#052E16", hover="#16A34A", pad=(14, 7)).pack(side=tk.LEFT, padx=4)
-        self._make_btn(right_hdr, "⏸ Pause", self.engine.pause_toggle, bg=AMBER, fg="#451A03", hover="#D97706", pad=(14, 7)).pack(side=tk.LEFT, padx=4)
-        self._make_btn(right_hdr, "■ Stop", self.engine.stop, bg=RED, fg="#FFFFFF", hover="#DC2626", pad=(14, 7)).pack(side=tk.LEFT, padx=4)
+        self._make_btn(right_hdr, "▶ Start", self.engine.start, bg=GREEN, fg="#052E16", hover="#16A34A", pad=(12, 7)).pack(side=tk.LEFT, padx=4)
+        self._make_btn(right_hdr, "⏸ Pause", self.engine.pause_toggle, bg=AMBER, fg="#451A03", hover="#D97706", pad=(12, 7)).pack(side=tk.LEFT, padx=4)
+        self._make_btn(right_hdr, "■ Stop", self.engine.stop, bg=RED, fg="#FFFFFF", hover="#DC2626", pad=(12, 7)).pack(side=tk.LEFT, padx=4)
+        self._make_btn(right_hdr, "Tray", self._hide_to_tray, bg=CARD_ALT, fg=MUTED, hover=BORDER, pad=(10, 7)).pack(side=tk.LEFT, padx=(6, 0))
 
         # Main split body
         body = tk.Frame(self.root, bg=BG)
@@ -708,15 +732,57 @@ class AutoTapApp:
                     self.engine.pause_toggle()
                 elif event == "hotkey_stop":
                     self.engine.stop()
+                elif event == "tray_show":
+                    self._show_from_tray()
+                elif event == "tray_exit":
+                    self._quit_app()
         except queue.Empty:
             pass
         self.root.after(80, self._process_events)
 
+    def _start_tray(self):
+        if pystray is None or not ICON_PATH.exists():
+            return
+        try:
+            tray_img = Image.open(ICON_PATH)
+            menu = pystray.Menu(
+                pystray.MenuItem("Show AutoTap", lambda: self.events.put(("tray_show", {})), default=True),
+                pystray.MenuItem("Pause / Resume", lambda: self.events.put(("hotkey_pause", {}))),
+                pystray.MenuItem("Stop", lambda: self.events.put(("hotkey_stop", {}))),
+                pystray.Menu.SEPARATOR,
+                pystray.MenuItem("Exit", lambda: self.events.put(("tray_exit", {}))),
+            )
+            self._tray_icon = pystray.Icon("AutoTap", tray_img, "AutoTap", menu)
+            threading.Thread(target=self._tray_icon.run, daemon=True).start()
+        except Exception:
+            self._tray_icon = None
+
+    def _hide_to_tray(self):
+        if self._tray_icon is not None:
+            self.root.withdraw()
+            self._self_rect = None
+        else:
+            self.root.iconify()
+
+    def _show_from_tray(self):
+        self.root.deiconify()
+        self.root.lift()
+        self._update_self_rect()
+
     def _on_close(self):
+        self._quit_app()
+
+    def _quit_app(self):
         try:
             keyboard.unhook_all_hotkeys()
         except Exception:
             pass
+        if self._tray_icon is not None:
+            try:
+                self._tray_icon.stop()
+            except Exception:
+                pass
+            self._tray_icon = None
         self.engine.shutdown()
         self.root.destroy()
 
