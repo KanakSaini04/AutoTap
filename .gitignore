@@ -3,10 +3,11 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# PyInstaller build artifacts
+# PyInstaller build artifacts & large release binary (>50 MB)
 build/
 dist/
 *.spec
+AutoTap.exe
 
 # IDE & Editor files
 .idea/

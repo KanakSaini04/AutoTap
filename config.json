@@ -6,6 +6,8 @@
   "restore_cursor": true,
   "grayscale": false,
   "auto_start": true,
+  "all_screens": false,
+  "click_ripple": true,
   "ocr_enabled": true,
   "ocr_interval": 2.5,
   "ocr_keywords": [
@@ -22,27 +24,33 @@
   "templates": {
     "proceed.png": {
       "label": "Proceed",
-      "enabled": true
+      "enabled": true,
+      "confidence": null
     },
     "allow.png": {
       "label": "Allow",
-      "enabled": true
+      "enabled": true,
+      "confidence": null
     },
     "keep.png": {
       "label": "Keep",
-      "enabled": true
+      "enabled": true,
+      "confidence": null
     },
     "scroll.png": {
       "label": "Scroll",
-      "enabled": true
+      "enabled": true,
+      "confidence": null
     },
     "show.png": {
       "label": "Show",
-      "enabled": true
+      "enabled": true,
+      "confidence": null
     },
     "a.png": {
       "label": "A",
-      "enabled": true
+      "enabled": true,
+      "confidence": null
     }
   }
 }

@@ -1,7 +1,5 @@
 import os
 import queue
-import shutil
-import threading
 import time
 import tkinter as tk
 from datetime import datetime
@@ -28,6 +26,44 @@ RED = "#EF4444"
 LOG_BG = "#0B0D12"
 
 
+class ClickRipple(tk.Toplevel):
+    """Brief visual ripple overlay showing where AutoTap clicked."""
+
+    def __init__(self, master, x: int, y: int, color: str = GREEN):
+        super().__init__(master)
+        size = 64
+        self.overrideredirect(True)
+        self.attributes("-topmost", True)
+        try:
+            self.attributes("-transparentcolor", "#010203")
+        except Exception:
+            pass
+        self.attributes("-alpha", 0.85)
+        self.configure(bg="#010203")
+        self.geometry(f"{size}x{size}+{x - size // 2}+{y - size // 2}")
+
+        canvas = tk.Canvas(self, width=size, height=size, bg="#010203", highlightthickness=0)
+        canvas.pack()
+        self._canvas = canvas
+        self._color = color
+        self._step = 0
+        self._size = size
+        self._animate()
+
+    def _animate(self):
+        self._canvas.delete("all")
+        r = 6 + self._step * 4
+        c = self._size // 2
+        width = max(1, 4 - self._step // 2)
+        self._canvas.create_oval(c - r, c - r, c + r, c + r, outline=self._color, width=width)
+        self._step += 1
+        if self._step < 6:
+            self.attributes("-alpha", max(0.15, 0.85 - self._step * 0.13))
+            self.after(45, self._animate)
+        else:
+            self.destroy()
+
+
 class ScreenSnipper(tk.Toplevel):
     """Fullscreen translucent drag-to-select overlay for capturing button images."""
 
@@ -46,7 +82,7 @@ class ScreenSnipper(tk.Toplevel):
         self.canvas = tk.Canvas(self, bg="#000000", highlightthickness=0, cursor="cross")
         self.canvas.pack(fill=tk.BOTH, expand=True)
 
-        self.hint = self.canvas.create_text(
+        self.canvas.create_text(
             self.winfo_screenwidth() // 2,
             40,
             text="Drag around a button to capture  •  Press ESC to cancel",
@@ -90,7 +126,7 @@ class ScreenSnipper(tk.Toplevel):
         if (x2 - x1) < 12 or (y2 - y1) < 12:
             return
         try:
-            img = ImageGrab.grab(bbox=(x1, y1, x2, y2), all_screens=False)
+            img = ImageGrab.grab(bbox=(x1, y1, x2, y2), all_screens=True)
             self.on_captured(img)
         except Exception as exc:
             messagebox.showerror("Capture Failed", str(exc))
@@ -100,8 +136,8 @@ class AutoTapApp:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("AutoTap — Smart Screen Auto-Clicker")
-        self.root.geometry("920x620")
-        self.root.minsize(780, 520)
+        self.root.geometry("980x680")
+        self.root.minsize(860, 580)
         self.root.configure(bg=BG)
 
         self.events: "queue.Queue[tuple]" = queue.Queue()
@@ -127,7 +163,7 @@ class AutoTapApp:
         if self.engine.config.get("auto_start", True):
             self.root.after(200, self.engine.start)
         else:
-            self._append_log("Ready. Press Start or F8 to begin.")
+            self._append_log("Ready. Press Start or hotkey to begin.")
 
     def _enqueue_event(self, event: str, payload: dict):
         self.events.put((event, payload))
@@ -167,40 +203,22 @@ class AutoTapApp:
         left_hdr = tk.Frame(header, bg=CARD)
         left_hdr.pack(side=tk.LEFT, padx=16)
         tk.Label(left_hdr, text="AutoTap", bg=CARD, fg=TEXT, font=("Segoe UI", 16, "bold")).pack(side=tk.LEFT)
-        self.status_badge = tk.Label(
-            left_hdr,
-            text="STOPPED",
-            bg=BORDER,
-            fg=TEXT,
-            font=("Segoe UI", 8, "bold"),
-            padx=10,
-            pady=3,
-        )
+        self.status_badge = tk.Label(left_hdr, text="STOPPED", bg=BORDER, fg=TEXT, font=("Segoe UI", 8, "bold"), padx=10, pady=3)
         self.status_badge.pack(side=tk.LEFT, padx=(12, 0))
-
-        self.total_label = tk.Label(
-            left_hdr,
-            text="Clicks: 0",
-            bg=CARD,
-            fg=MUTED,
-            font=("Segoe UI", 10),
-        )
+        self.total_label = tk.Label(left_hdr, text="Clicks: 0", bg=CARD, fg=MUTED, font=("Segoe UI", 10))
         self.total_label.pack(side=tk.LEFT, padx=(16, 0))
 
         right_hdr = tk.Frame(header, bg=CARD)
         right_hdr.pack(side=tk.RIGHT, padx=14)
-        self.start_btn = self._make_btn(right_hdr, "▶ Start", self.engine.start, bg=GREEN, fg="#052E16", hover="#16A34A", pad=(14, 7))
-        self.start_btn.pack(side=tk.LEFT, padx=4)
-        self.pause_btn = self._make_btn(right_hdr, "⏸ Pause", self.engine.pause_toggle, bg=AMBER, fg="#451A03", hover="#D97706", pad=(14, 7))
-        self.pause_btn.pack(side=tk.LEFT, padx=4)
-        self.stop_btn = self._make_btn(right_hdr, "■ Stop", self.engine.stop, bg=RED, fg="#FFFFFF", hover="#DC2626", pad=(14, 7))
-        self.stop_btn.pack(side=tk.LEFT, padx=4)
+        self._make_btn(right_hdr, "▶ Start", self.engine.start, bg=GREEN, fg="#052E16", hover="#16A34A", pad=(14, 7)).pack(side=tk.LEFT, padx=4)
+        self._make_btn(right_hdr, "⏸ Pause", self.engine.pause_toggle, bg=AMBER, fg="#451A03", hover="#D97706", pad=(14, 7)).pack(side=tk.LEFT, padx=4)
+        self._make_btn(right_hdr, "■ Stop", self.engine.stop, bg=RED, fg="#FFFFFF", hover="#DC2626", pad=(14, 7)).pack(side=tk.LEFT, padx=4)
 
         # Main split body
         body = tk.Frame(self.root, bg=BG)
         body.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 14))
-        body.columnconfigure(0, weight=5)
-        body.columnconfigure(1, weight=6)
+        body.columnconfigure(0, weight=6)
+        body.columnconfigure(1, weight=5)
         body.rowconfigure(0, weight=1)
 
         # Left Panel: Targets
@@ -208,8 +226,8 @@ class AutoTapApp:
         left_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
 
         t_hdr = tk.Frame(left_card, bg=CARD)
-        t_hdr.pack(fill=tk.X, padx=14, pady=(12, 8))
-        tk.Label(t_hdr, text="Targets", bg=CARD, fg=TEXT, font=("Segoe UI", 12, "bold")).pack(side=tk.LEFT)
+        t_hdr.pack(fill=tk.X, padx=14, pady=(12, 6))
+        tk.Label(t_hdr, text="Targets (Priority Order)", bg=CARD, fg=TEXT, font=("Segoe UI", 12, "bold")).pack(side=tk.LEFT)
         self.target_count_label = tk.Label(t_hdr, text="0", bg=CARD, fg=MUTED, font=("Segoe UI", 10))
         self.target_count_label.pack(side=tk.RIGHT)
 
@@ -226,7 +244,6 @@ class AutoTapApp:
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
-        # Left bottom action bar
         t_actions = tk.Frame(left_card, bg=CARD)
         t_actions.pack(fill=tk.X, padx=12, pady=12)
         self._make_btn(t_actions, "+ Capture", self._capture_new_button, bg=ACCENT, fg="#FFFFFF", hover=ACCENT_HOVER, pad=(12, 6)).pack(side=tk.LEFT, padx=(0, 6))
@@ -240,22 +257,19 @@ class AutoTapApp:
         right_col.rowconfigure(1, weight=1)
         right_col.columnconfigure(0, weight=1)
 
-        # Settings card
         cfg_card = tk.Frame(right_col, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
         cfg_card.grid(row=0, column=0, sticky="ew", pady=(0, 10))
-
-        tk.Label(cfg_card, text="Settings", bg=CARD, fg=TEXT, font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=14, pady=(12, 6))
-
-        grid = tk.Frame(cfg_card, bg=CARD)
-        grid.pack(fill=tk.X, padx=14, pady=(0, 10))
-        grid.columnconfigure(1, weight=1)
+        tk.Label(cfg_card, text="Settings", bg=CARD, fg=TEXT, font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=14, pady=(10, 4))
 
         cfg = self.engine.config
 
-        # Confidence slider
+        # Global confidence slider
+        grid = tk.Frame(cfg_card, bg=CARD)
+        grid.pack(fill=tk.X, padx=14, pady=(0, 6))
+        grid.columnconfigure(1, weight=1)
         self.conf_var = tk.DoubleVar(value=float(cfg.get("confidence", 0.88)))
         self.conf_val_lbl = tk.Label(grid, text=f"{self.conf_var.get():.2f}", bg=CARD, fg=TEXT, width=5, font=("Segoe UI", 9, "bold"))
-        tk.Label(grid, text="Confidence", bg=CARD, fg=MUTED, font=("Segoe UI", 9)).grid(row=0, column=0, sticky="w", pady=4)
+        tk.Label(grid, text="Global Conf", bg=CARD, fg=MUTED, font=("Segoe UI", 9)).grid(row=0, column=0, sticky="w", pady=2)
         tk.Scale(
             grid,
             from_=0.60,
@@ -273,14 +287,12 @@ class AutoTapApp:
         ).grid(row=0, column=1, sticky="ew", padx=8)
         self.conf_val_lbl.grid(row=0, column=2, sticky="e")
 
-        # Numeric settings row
+        # Numeric row
         nums = tk.Frame(cfg_card, bg=CARD)
-        nums.pack(fill=tk.X, padx=14, pady=(2, 8))
-
+        nums.pack(fill=tk.X, padx=14, pady=(0, 6))
         self.interval_var = tk.StringVar(value=str(cfg.get("interval", 1.0)))
         self.cooldown_var = tk.StringVar(value=str(cfg.get("cooldown", 3.0)))
         self.inset_var = tk.StringVar(value=str(cfg.get("inset", 5)))
-
         for idx, (label_text, var) in enumerate([
             ("Scan (s)", self.interval_var),
             ("Cooldown (s)", self.cooldown_var),
@@ -289,66 +301,71 @@ class AutoTapApp:
             box = tk.Frame(nums, bg=CARD)
             box.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0 if idx == 0 else 8, 0))
             tk.Label(box, text=label_text, bg=CARD, fg=MUTED, font=("Segoe UI", 8)).pack(anchor="w")
-            entry = tk.Entry(box, textvariable=var, bg=CARD_ALT, fg=TEXT, insertbackground=TEXT, relief=tk.FLAT, font=("Segoe UI", 10))
-            entry.pack(fill=tk.X, ipady=4, pady=(2, 0))
+            entry = tk.Entry(box, textvariable=var, bg=CARD_ALT, fg=TEXT, insertbackground=TEXT, relief=tk.FLAT, font=("Segoe UI", 9))
+            entry.pack(fill=tk.X, ipady=3, pady=(1, 0))
             entry.bind("<FocusOut>", lambda e: self._apply_numeric_settings())
             entry.bind("<Return>", lambda e: self._apply_numeric_settings())
 
-        # Checkboxes row
-        checks = tk.Frame(cfg_card, bg=CARD)
-        checks.pack(fill=tk.X, padx=14, pady=(2, 6))
-
+        # Checkboxes (2 compact rows)
         self.restore_var = tk.BooleanVar(value=bool(cfg.get("restore_cursor", True)))
         self.gray_var = tk.BooleanVar(value=bool(cfg.get("grayscale", False)))
         self.autostart_var = tk.BooleanVar(value=bool(cfg.get("auto_start", True)))
+        self.all_screens_var = tk.BooleanVar(value=bool(cfg.get("all_screens", False)))
+        self.ripple_var = tk.BooleanVar(value=bool(cfg.get("click_ripple", True)))
         self.ocr_var = tk.BooleanVar(value=bool(cfg.get("ocr_enabled", True)))
 
-        for text, var in [
-            ("Restore cursor", self.restore_var),
-            ("Grayscale", self.gray_var),
-            ("Start active", self.autostart_var),
-            ("AI OCR fallback", self.ocr_var),
-        ]:
-            cb = tk.Checkbutton(
-                checks,
-                text=text,
-                variable=var,
-                command=lambda: self._apply_bool_settings(),
-                bg=CARD,
-                fg=TEXT,
-                selectcolor=CARD_ALT,
-                activebackground=CARD,
-                activeforeground=TEXT,
-                font=("Segoe UI", 9),
-            )
-            cb.pack(side=tk.LEFT, padx=(0, 10))
+        c1 = tk.Frame(cfg_card, bg=CARD)
+        c1.pack(fill=tk.X, padx=14, pady=(2, 0))
+        c2 = tk.Frame(cfg_card, bg=CARD)
+        c2.pack(fill=tk.X, padx=14, pady=(0, 6))
 
-        # AI OCR keywords row
+        for parent, items in [
+            (c1, [("Restore cursor", self.restore_var), ("Grayscale", self.gray_var), ("Start active", self.autostart_var)]),
+            (c2, [("Multi-monitor", self.all_screens_var), ("Click ripple", self.ripple_var), ("AI OCR fallback", self.ocr_var)]),
+        ]:
+            for text, var in items:
+                tk.Checkbutton(
+                    parent,
+                    text=text,
+                    variable=var,
+                    command=self._apply_bool_settings,
+                    bg=CARD,
+                    fg=TEXT,
+                    selectcolor=CARD_ALT,
+                    activebackground=CARD,
+                    activeforeground=TEXT,
+                    font=("Segoe UI", 8),
+                ).pack(side=tk.LEFT, padx=(0, 10))
+
+        # AI OCR keywords
         ocr_row = tk.Frame(cfg_card, bg=CARD)
-        ocr_row.pack(fill=tk.X, padx=14, pady=(0, 10))
+        ocr_row.pack(fill=tk.X, padx=14, pady=(0, 6))
         tk.Label(ocr_row, text="AI OCR keywords (comma-separated, runs only if no PNG matches)", bg=CARD, fg=MUTED, font=("Segoe UI", 8)).pack(anchor="w")
-        kws = ", ".join(cfg.get("ocr_keywords", []))
-        self.ocr_kw_var = tk.StringVar(value=kws)
+        self.ocr_kw_var = tk.StringVar(value=", ".join(cfg.get("ocr_keywords", [])))
         ocr_entry = tk.Entry(ocr_row, textvariable=self.ocr_kw_var, bg=CARD_ALT, fg=TEXT, insertbackground=TEXT, relief=tk.FLAT, font=("Segoe UI", 9))
-        ocr_entry.pack(fill=tk.X, ipady=4, pady=(2, 0))
+        ocr_entry.pack(fill=tk.X, ipady=3, pady=(1, 0))
         ocr_entry.bind("<FocusOut>", lambda e: self._apply_ocr_keywords())
         ocr_entry.bind("<Return>", lambda e: self._apply_ocr_keywords())
 
+        # Custom hotkeys row
         hk_row = tk.Frame(cfg_card, bg=CARD_ALT)
         hk_row.pack(fill=tk.X)
-        tk.Label(
-            hk_row,
-            text=f"Hotkeys:  {cfg.get('pause_key', 'F8').upper()} = Pause / Resume   •   {cfg.get('stop_key', 'ESC').upper()} = Stop   •   Corner = Fail-Safe",
-            bg=CARD_ALT,
-            fg=MUTED,
-            font=("Segoe UI", 8),
-            pady=6,
-        ).pack()
+        hk_inner = tk.Frame(hk_row, bg=CARD_ALT)
+        hk_inner.pack(pady=6, padx=12, fill=tk.X)
+        self.pause_hk_var = tk.StringVar(value=cfg.get("pause_key", "f8"))
+        self.stop_hk_var = tk.StringVar(value=cfg.get("stop_key", "esc"))
+        tk.Label(hk_inner, text="Pause key:", bg=CARD_ALT, fg=MUTED, font=("Segoe UI", 8)).pack(side=tk.LEFT)
+        e_p = tk.Entry(hk_inner, textvariable=self.pause_hk_var, width=8, bg=CARD, fg=TEXT, insertbackground=TEXT, relief=tk.FLAT, font=("Segoe UI", 8, "bold"))
+        e_p.pack(side=tk.LEFT, padx=(4, 10), ipady=2)
+        tk.Label(hk_inner, text="Stop key:", bg=CARD_ALT, fg=MUTED, font=("Segoe UI", 8)).pack(side=tk.LEFT)
+        e_s = tk.Entry(hk_inner, textvariable=self.stop_hk_var, width=8, bg=CARD, fg=TEXT, insertbackground=TEXT, relief=tk.FLAT, font=("Segoe UI", 8, "bold"))
+        e_s.pack(side=tk.LEFT, padx=(4, 10), ipady=2)
+        self._make_btn(hk_inner, "Apply", self._apply_hotkeys, bg=ACCENT, fg="#FFFFFF", hover=ACCENT_HOVER, pad=(8, 2), font=("Segoe UI", 8, "bold")).pack(side=tk.LEFT)
+        tk.Label(hk_inner, text="Corner = Fail-Safe", bg=CARD_ALT, fg=MUTED, font=("Segoe UI", 8)).pack(side=tk.RIGHT)
 
         # Log card
         log_card = tk.Frame(right_col, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
         log_card.grid(row=1, column=0, sticky="nsew")
-
         l_hdr = tk.Frame(log_card, bg=CARD)
         l_hdr.pack(fill=tk.X, padx=14, pady=(10, 6))
         tk.Label(l_hdr, text="Activity Log", bg=CARD, fg=TEXT, font=("Segoe UI", 12, "bold")).pack(side=tk.LEFT)
@@ -368,6 +385,7 @@ class AutoTapApp:
         self.log_text.pack(fill=tk.BOTH, expand=True, padx=12, pady=(0, 12))
         self.log_text.tag_configure("click", foreground=GREEN)
         self.log_text.tag_configure("error", foreground=RED)
+        self.log_text.tag_configure("test", foreground="#38BDF8")
         self.log_text.tag_configure("info", foreground="#CBD5E1")
 
     def _on_conf_change(self, val: float):
@@ -408,6 +426,8 @@ class AutoTapApp:
                 "restore_cursor": self.restore_var.get(),
                 "grayscale": self.gray_var.get(),
                 "auto_start": self.autostart_var.get(),
+                "all_screens": self.all_screens_var.get(),
+                "click_ripple": self.ripple_var.get(),
                 "ocr_enabled": self.ocr_var.get(),
             }
         )
@@ -417,6 +437,16 @@ class AutoTapApp:
         kws = [k.strip() for k in raw.split(",") if k.strip()]
         self.engine.update_config({"ocr_keywords": kws})
         self._append_log(f"Saved AI OCR keywords ({len(kws)}).")
+
+    def _apply_hotkeys(self):
+        pk = self.pause_hk_var.get().strip().lower()
+        sk = self.stop_hk_var.get().strip().lower()
+        if not pk or not sk:
+            self._append_log("Hotkeys cannot be empty.", level="error")
+            return
+        self.engine.update_config({"pause_key": pk, "stop_key": sk})
+        self._bind_hotkeys()
+        self._append_log(f"Hotkeys updated: Pause={pk.upper()}, Stop={sk.upper()}.")
 
     def _render_templates(self):
         for w in self.items_frame.winfo_children():
@@ -438,40 +468,99 @@ class AutoTapApp:
             ).pack()
             return
 
-        for item in items:
+        for idx, item in enumerate(items):
             row = tk.Frame(self.items_frame, bg=CARD_ALT, highlightbackground=BORDER, highlightthickness=1)
-            row.pack(fill=tk.X, padx=4, pady=4)
+            row.pack(fill=tk.X, padx=4, pady=3)
+
+            # Up / Down priority buttons
+            order_box = tk.Frame(row, bg=CARD_ALT)
+            order_box.pack(side=tk.LEFT, padx=(4, 0))
+            tk.Button(
+                order_box,
+                text="▲",
+                command=lambda fn=item.filename: self.engine.move_template(fn, -1),
+                bg=CARD_ALT,
+                fg=MUTED if idx > 0 else BORDER,
+                relief=tk.FLAT,
+                bd=0,
+                font=("Segoe UI", 7),
+                cursor="hand2",
+                padx=2,
+                pady=0,
+            ).pack()
+            tk.Button(
+                order_box,
+                text="▼",
+                command=lambda fn=item.filename: self.engine.move_template(fn, 1),
+                bg=CARD_ALT,
+                fg=MUTED if idx < len(items) - 1 else BORDER,
+                relief=tk.FLAT,
+                bd=0,
+                font=("Segoe UI", 7),
+                cursor="hand2",
+                padx=2,
+                pady=0,
+            ).pack()
 
             var = tk.BooleanVar(value=item.enabled)
-            cb = tk.Checkbutton(
+            tk.Checkbutton(
                 row,
                 variable=var,
                 command=lambda fn=item.filename, v=var: self.engine.set_template_enabled(fn, v.get()),
                 bg=CARD_ALT,
                 selectcolor=CARD,
                 activebackground=CARD_ALT,
-            )
-            cb.pack(side=tk.LEFT, padx=(6, 2))
+            ).pack(side=tk.LEFT, padx=(2, 2))
 
             try:
                 pil_img = Image.open(item.path).convert("RGB")
-                pil_img.thumbnail((68, 32))
+                pil_img.thumbnail((60, 28))
                 tk_img = ImageTk.PhotoImage(pil_img)
                 self._thumbs[item.filename] = tk_img
-                tk.Label(row, image=tk_img, bg="#000000", bd=1).pack(side=tk.LEFT, padx=6, pady=6)
+                tk.Label(row, image=tk_img, bg="#000000", bd=1).pack(side=tk.LEFT, padx=4, pady=5)
             except Exception:
                 pass
 
             info = tk.Frame(row, bg=CARD_ALT)
             info.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
-            tk.Label(info, text=item.label, bg=CARD_ALT, fg=TEXT, font=("Segoe UI", 10, "bold"), anchor="w").pack(fill=tk.X)
-            tk.Label(info, text=item.filename, bg=CARD_ALT, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill=tk.X)
+            tk.Label(info, text=item.label, bg=CARD_ALT, fg=TEXT, font=("Segoe UI", 9, "bold"), anchor="w").pack(fill=tk.X)
+            tk.Label(info, text=item.filename, bg=CARD_ALT, fg=MUTED, font=("Segoe UI", 7), anchor="w").pack(fill=tk.X)
 
-            cnt = tk.Label(row, text=f"{item.clicks}", bg=CARD, fg=GREEN, font=("Segoe UI", 9, "bold"), padx=8, pady=2)
-            cnt.pack(side=tk.LEFT, padx=6)
+            # Optional per-target confidence
+            c_str = f"{item.confidence:.2f}" if item.confidence is not None else ""
+            c_var = tk.StringVar(value=c_str)
+            c_entry = tk.Entry(
+                row,
+                textvariable=c_var,
+                width=5,
+                bg=CARD,
+                fg=TEXT,
+                insertbackground=TEXT,
+                relief=tk.FLAT,
+                justify="center",
+                font=("Segoe UI", 8),
+            )
+            c_entry.pack(side=tk.LEFT, padx=3, ipady=2)
+            c_entry.bind("<FocusOut>", lambda e, fn=item.filename, v=c_var: self._set_item_conf(fn, v.get()))
+            c_entry.bind("<Return>", lambda e, fn=item.filename, v=c_var: self._set_item_conf(fn, v.get()))
+
+            # Test match button
+            self._make_btn(
+                row,
+                "Test",
+                lambda fn=item.filename: self._test_target(fn),
+                bg=CARD,
+                fg="#38BDF8",
+                hover=BORDER,
+                pad=(6, 2),
+                font=("Segoe UI", 8, "bold"),
+            ).pack(side=tk.LEFT, padx=3)
+
+            cnt = tk.Label(row, text=f"{item.clicks}", bg=CARD, fg=GREEN, font=("Segoe UI", 8, "bold"), padx=6, pady=2)
+            cnt.pack(side=tk.LEFT, padx=3)
             self._item_count_labels[item.filename] = cnt
 
-            del_btn = tk.Button(
+            tk.Button(
                 row,
                 text="✕",
                 command=lambda fn=item.filename: self._delete_target(fn),
@@ -481,10 +570,33 @@ class AutoTapApp:
                 activeforeground="#FFFFFF",
                 relief=tk.FLAT,
                 bd=0,
-                padx=8,
+                padx=6,
                 cursor="hand2",
-            )
-            del_btn.pack(side=tk.RIGHT, padx=(0, 4))
+            ).pack(side=tk.RIGHT, padx=(0, 4))
+
+    def _set_item_conf(self, filename: str, raw: str):
+        raw = raw.strip()
+        if not raw:
+            self.engine.set_template_confidence(filename, None)
+            return
+        try:
+            val = float(raw)
+        except ValueError:
+            self._append_log(f"Invalid confidence '{raw}' for {filename}.", level="error")
+            return
+        self.engine.set_template_confidence(filename, val)
+
+    def _test_target(self, filename: str):
+        res = self.engine.test_match_template(filename)
+        if not res:
+            return
+        status = "MATCH" if res["matched"] else "MISS"
+        self._append_log(
+            f"[TEST] {res['label']}: {status} — {res['score']*100:.1f}% (need {res['threshold']*100:.0f}%) at ({res['x']}, {res['y']})",
+            level="test" if res["matched"] else "info",
+        )
+        if res["matched"] and self.ripple_var.get():
+            ClickRipple(self.root, res["x"], res["y"], color="#38BDF8")
 
     def _delete_target(self, filename: str):
         if messagebox.askyesno("Remove Target", f"Delete '{filename}' from AutoTap?"):
@@ -520,10 +632,7 @@ class AutoTapApp:
         self.root.after(150, check_closed)
 
     def _import_png(self):
-        path = filedialog.askopenfilename(
-            title="Import Button PNG",
-            filetypes=[("PNG Images", "*.png")],
-        )
+        path = filedialog.askopenfilename(title="Import Button PNG", filetypes=[("PNG Images", "*.png")])
         if not path:
             return
         try:
@@ -558,6 +667,10 @@ class AutoTapApp:
         self.status_badge.configure(text=status, bg=color, fg=fg)
 
     def _bind_hotkeys(self):
+        try:
+            keyboard.unhook_all_hotkeys()
+        except Exception:
+            pass
         pause_key = self.engine.config.get("pause_key", "f8")
         stop_key = self.engine.config.get("stop_key", "esc")
         try:
@@ -587,6 +700,8 @@ class AutoTapApp:
                         f"[{src}] Clicked {payload['label']} at ({payload['x']}, {payload['y']})  [{detail}]",
                         level="click",
                     )
+                    if self.ripple_var.get():
+                        ClickRipple(self.root, payload["x"], payload["y"], color=GREEN if src == "PNG" else AMBER)
                 elif event == "templates_changed":
                     self._render_templates()
                 elif event == "hotkey_pause":
@@ -602,7 +717,7 @@ class AutoTapApp:
             keyboard.unhook_all_hotkeys()
         except Exception:
             pass
-        self.engine.stop()
+        self.engine.shutdown()
         self.root.destroy()
 
 

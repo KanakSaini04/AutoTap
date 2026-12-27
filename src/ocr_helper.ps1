@@ -1,6 +1,7 @@
 param(
-    [Parameter(Mandatory = $true)]
-    [string]$ImagePath
+    [Parameter(Mandatory = $false)]
+    [string]$ImagePath,
+    [switch]$Server
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,51 +24,73 @@ function Await($WinRtTask, $ResultType) {
     return $netTask.GetAwaiter().GetResult()
 }
 
-$fullPath = [System.IO.Path]::GetFullPath($ImagePath)
-$fs = [System.IO.File]::OpenRead($fullPath)
-try {
-    $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($fs)
-    $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
-    $bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-    if ($bitmap.BitmapPixelFormat -ne [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8 -or $bitmap.BitmapAlphaMode -ne [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied) {
-        $bitmap = [Windows.Graphics.Imaging.SoftwareBitmap]::Convert($bitmap, [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8, [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied)
-    }
-
-    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-    if ($null -eq $engine) {
-        $lang = New-Object Windows.Globalization.Language("en-US")
-        $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang)
-    }
-
-    $result = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-}
-finally {
-    $fs.Dispose()
+$ocrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+if ($null -eq $ocrEngine) {
+    $lang = New-Object Windows.Globalization.Language("en-US")
+    $ocrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang)
 }
 
-$lines = @()
-foreach ($line in $result.Lines) {
-    $words = @()
-    foreach ($w in $line.Words) {
-        $r = $w.BoundingRect
-        $words += @{
-            t = $w.Text
-            x = [int][Math]::Round($r.X)
-            y = [int][Math]::Round($r.Y)
-            w = [int][Math]::Round($r.Width)
-            h = [int][Math]::Round($r.Height)
+function Invoke-OcrJson([string]$PathArg) {
+    $fullPath = [System.IO.Path]::GetFullPath($PathArg)
+    $fs = [System.IO.File]::OpenRead($fullPath)
+    try {
+        $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($fs)
+        $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+        $bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+        if ($bitmap.BitmapPixelFormat -ne [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8 -or $bitmap.BitmapAlphaMode -ne [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied) {
+            $bitmap = [Windows.Graphics.Imaging.SoftwareBitmap]::Convert($bitmap, [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8, [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied)
+        }
+        $result = Await ($ocrEngine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+    }
+    finally {
+        $fs.Dispose()
+    }
+
+    $lines = @()
+    foreach ($line in $result.Lines) {
+        $words = @()
+        foreach ($w in $line.Words) {
+            $r = $w.BoundingRect
+            $words += @{
+                t = $w.Text
+                x = [int][Math]::Round($r.X)
+                y = [int][Math]::Round($r.Y)
+                w = [int][Math]::Round($r.Width)
+                h = [int][Math]::Round($r.Height)
+            }
+        }
+        if ($words.Count -gt 0) {
+            $lines += @{
+                text  = $line.Text
+                words = $words
+            }
         }
     }
-    if ($words.Count -gt 0) {
-        $lines += @{
-            text  = $line.Text
-            words = $words
-        }
+
+    if ($lines.Count -eq 0) {
+        return "[]"
     }
+    return (ConvertTo-Json -InputObject @($lines) -Depth 4 -Compress)
 }
 
-if ($lines.Count -eq 0) {
-    "[]"
-} else {
-    ConvertTo-Json -InputObject @($lines) -Depth 4 -Compress
+if ($Server) {
+    [Console]::Out.WriteLine("READY")
+    [Console]::Out.Flush()
+    while ($true) {
+        $req = [Console]::In.ReadLine()
+        if ($null -eq $req -or $req -eq "QUIT") { break }
+        $req = $req.Trim()
+        if (-not $req) { continue }
+        try {
+            $json = Invoke-OcrJson $req
+            [Console]::Out.WriteLine($json)
+        }
+        catch {
+            [Console]::Out.WriteLine("[]")
+        }
+        [Console]::Out.Flush()
+    }
+}
+elseif ($ImagePath) {
+    [Console]::Out.WriteLine((Invoke-OcrJson $ImagePath))
 }
