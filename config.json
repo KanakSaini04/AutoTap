@@ -1,0 +1,48 @@
+{
+  "confidence": 0.88,
+  "interval": 1.0,
+  "cooldown": 3.0,
+  "inset": 5,
+  "restore_cursor": true,
+  "grayscale": false,
+  "auto_start": true,
+  "ocr_enabled": true,
+  "ocr_interval": 2.5,
+  "ocr_keywords": [
+    "Proceed",
+    "Allow",
+    "Allow once",
+    "Keep",
+    "Continue",
+    "Accept",
+    "Always allow"
+  ],
+  "pause_key": "f8",
+  "stop_key": "esc",
+  "templates": {
+    "proceed.png": {
+      "label": "Proceed",
+      "enabled": true
+    },
+    "allow.png": {
+      "label": "Allow",
+      "enabled": true
+    },
+    "keep.png": {
+      "label": "Keep",
+      "enabled": true
+    },
+    "scroll.png": {
+      "label": "Scroll",
+      "enabled": true
+    },
+    "show.png": {
+      "label": "Show",
+      "enabled": true
+    },
+    "a.png": {
+      "label": "A",
+      "enabled": true
+    }
+  }
+}
